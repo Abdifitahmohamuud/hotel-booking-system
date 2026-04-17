@@ -1,0 +1,164 @@
+<mxfile host="app.diagrams.net" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36" version="29.6.6">
+  <diagram id="Rlom-yFc3iiFaK2qNUey" name="Page-1">
+    <mxGraphModel dx="1489" dy="803" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1200" math="0" shadow="1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=24;fontStyle=1;fontColor=#333;" value="&lt;font style=&quot;color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;Hotel Booking System - Level 1 DFD&lt;/font&gt;" vertex="1">
+          <mxGeometry height="50" width="600" x="500" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="entity_guest" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontStyle=1;fontSize=16;shadow=1;" value="Guest" vertex="1">
+          <mxGeometry height="80" width="140" x="100" y="300" as="geometry" />
+        </mxCell>
+        <mxCell id="entity_admin" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFE6CC;strokeColor=#D79B00;fontStyle=1;fontSize=16;shadow=1;" value="Admin / Receptionist" vertex="1">
+          <mxGeometry height="80" width="140" x="1350" y="550" as="geometry" />
+        </mxCell>
+        <mxCell id="entity_email" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;fontStyle=1;fontSize=14;shadow=1;" value="Email Service (EmailJS)" vertex="1">
+          <mxGeometry height="60" width="140" x="100" y="100" as="geometry" />
+        </mxCell>
+        <mxCell id="p1" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontStyle=1;fontSize=14;shadow=1;" value="1.0&#xa;User Auth &amp; Registration" vertex="1">
+          <mxGeometry height="100" width="150" x="400" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="p2" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontStyle=1;fontSize=14;shadow=1;" value="2.0&#xa;Browse Rooms &amp;&#xa;Booking Request" vertex="1">
+          <mxGeometry height="100" width="150" x="400" y="450" as="geometry" />
+        </mxCell>
+        <mxCell id="p3" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontStyle=1;fontSize=14;shadow=1;" value="3.0&#xa;Manage &amp; Confirm&#xa;Bookings" vertex="1">
+          <mxGeometry height="100" width="150" x="900" y="450" as="geometry" />
+        </mxCell>
+        <mxCell id="p4" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontStyle=1;fontSize=14;shadow=1;" value="4.0&#xa;Process Checkout&#xa;&amp; Billing" vertex="1">
+          <mxGeometry height="100" width="150" x="900" y="700" as="geometry" />
+        </mxCell>
+        <mxCell id="p5" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontStyle=1;fontSize=14;shadow=1;" value="5.0&#xa;Generate Reports &amp;&#xa;Analytics" vertex="1">
+          <mxGeometry height="100" width="150" x="900" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="ds1_users" parent="1" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=15;html=1;fillColor=#F8CECC;strokeColor=#B85450;fontStyle=1;fontSize=14;shadow=1;" value="D1 : Users DB" vertex="1">
+          <mxGeometry height="70" width="120" x="650" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="ds2_admins" parent="1" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=15;html=1;fillColor=#F8CECC;strokeColor=#B85450;fontStyle=1;fontSize=14;shadow=1;" value="D2 : Admins DB" vertex="1">
+          <mxGeometry height="70" width="120" x="1150" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="ds3_rooms" parent="1" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=15;html=1;fillColor=#F8CECC;strokeColor=#B85450;fontStyle=1;fontSize=14;shadow=1;" value="D3 : Rooms DB" vertex="1">
+          <mxGeometry height="70" width="120" x="650" y="465" as="geometry" />
+        </mxCell>
+        <mxCell id="ds4_requests" parent="1" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=15;html=1;fillColor=#F8CECC;strokeColor=#B85450;fontStyle=1;fontSize=14;shadow=1;" value="D4 : Booking Requests" vertex="1">
+          <mxGeometry height="70" width="140" x="650" y="600" as="geometry" />
+        </mxCell>
+        <mxCell id="ds5_bookings" parent="1" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=15;html=1;fillColor=#F8CECC;strokeColor=#B85450;fontStyle=1;fontSize=14;shadow=1;" value="D5 : Bookings DB" vertex="1">
+          <mxGeometry height="70" width="120" x="1150" y="555" as="geometry" />
+        </mxCell>
+        <mxCell id="ds6_finance" parent="1" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=15;html=1;fillColor=#F8CECC;strokeColor=#B85450;fontStyle=1;fontSize=14;shadow=1;" value="D6 : Finance DB" vertex="1">
+          <mxGeometry height="70" width="120" x="1150" y="715" as="geometry" />
+        </mxCell>
+        <mxCell id="df1" edge="1" parent="1" source="entity_guest" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;fontSize=12;" target="p1" value="Login/Reg Info">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="df2" edge="1" parent="1" source="p1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;fontSize=12;" target="ds1_users" value="Store/Verify User">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="df3" edge="1" parent="1" source="p1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;fontSize=12;" target="entity_email" value="Send OTP Request">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="df3b" edge="1" parent="1" source="entity_email" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;fontSize=12;" target="entity_guest" value="OTP Mail">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="170" y="230" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="df4" edge="1" parent="1" source="entity_guest" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;fontSize=12;" target="p2" value="Search &amp; Book Room">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="290" y="340" />
+              <mxPoint x="290" y="500" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="df5" edge="1" parent="1" source="p2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;fontSize=12;" target="ds3_rooms" value="Query Rooms">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="df6" edge="1" parent="1" source="p2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;fontSize=12;" target="ds4_requests" value="Save Request">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="475" y="635" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="df7" edge="1" parent="1" source="ds4_requests" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;fontSize=12;" target="p3" value="Read Pending Req">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="830" y="635" />
+              <mxPoint x="830" y="500" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="df8" edge="1" parent="1" source="p3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;fontSize=12;" target="ds3_rooms" value="Mark Occupied">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="df9" edge="1" parent="1" source="p3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;fontSize=12;" target="ds5_bookings" value="Save Booking">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1080" y="500" />
+              <mxPoint x="1080" y="590" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="df10" edge="1" parent="1" source="entity_admin" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;fontSize=12;" target="p3" value="Approve/Reject">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1420" y="500" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="df11" edge="1" parent="1" source="entity_admin" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;fontSize=12;" target="p4" value="Process Bill">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1420" y="750" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="df12" edge="1" parent="1" source="ds5_bookings" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;fontSize=12;" target="p4" value="Read Active Stay">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1210" y="650" />
+              <mxPoint x="975" y="650" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="df13" edge="1" parent="1" source="p4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;fontSize=12;" target="ds6_finance" value="Save Payment">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="df14" edge="1" parent="1" source="p4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;fontSize=12;dashed=1;" target="ds3_rooms" value="Mark Available">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="830" y="750" />
+              <mxPoint x="830" y="520" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="df15" edge="1" parent="1" source="ds6_finance" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;fontSize=12;dashed=1;" target="p5" value="Fetch Data">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1310" y="750" />
+              <mxPoint x="1310" y="250" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="df16" edge="1" parent="1" source="entity_admin" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;fontSize=12;" target="p5" value="Report Request">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1420" y="250" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="df17" edge="1" parent="1" source="p5" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;fontSize=12;" target="entity_admin" value="View Reports">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1000" y="380" />
+              <mxPoint x="1380" y="380" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

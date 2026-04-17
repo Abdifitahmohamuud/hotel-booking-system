@@ -1,64 +1,43 @@
 <?php
 require_once '../config/db.php';
 
-// 1. LOGIC-GA CHECK-OUT (PROCESS)
+// --- PROCESS CHECKOUT ---
 if (isset($_POST['process_checkout'])) {
-    $booking_id = intval($_POST['booking_id']);
-    $room_id = intval($_POST['room_id']);
-    $payment_method = $_POST['payment_method']; // <--- QAYBTA CUSUB (Nooca Lacag bixinta)
+    $booking_id     = intval($_POST['booking_id']);
+    $room_id        = intval($_POST['room_id']);
+    $payment_method = $conn->real_escape_string($_POST['payment_method']);
 
-    // Soo saar xogta qolka iyo goorta uu macmiilku soo galay
-    $query = "SELECT b.guest_name, b.check_in, r.price 
-              FROM bookings b 
-              JOIN rooms r ON b.room_id = r.id 
-              WHERE b.id = $booking_id";
-    
-    $result = $conn->query($query);
-    
-    if ($row = $result->fetch_assoc()) {
-        $guest_name = $row['guest_name'];
-        $check_in_date = new DateTime($row['check_in']);
-        $today = new DateTime(date('Y-m-d')); 
-        
-        // Xisaabi maalmaha
-        $interval = $check_in_date->diff($today);
-        $days = $interval->days;
+    // Validate payment method
+    if (empty($payment_method)) {
+        echo "<script>alert('Fadlan dooro habka lacag bixinta!');</script>";
+    } else {
+        $query  = "SELECT b.guest_name, b.check_in, r.price FROM bookings b JOIN rooms r ON b.room_id = r.id WHERE b.id = $booking_id";
+        $result = $conn->query($query);
 
-        // Shuruud: 0 to 1 day rule
-        if ($days <= 0) {
-            $days = 1;
-        }
+        if ($row = $result->fetch_assoc()) {
+            $guest_name    = $conn->real_escape_string($row['guest_name']);
+            $check_in_date = new DateTime($row['check_in']);
+            $today         = new DateTime(date('Y-m-d'));
+            $days          = max(1, $check_in_date->diff($today)->days);
+            $total_bill    = $days * $row['price'];
+            $formatted_bill = number_format($total_bill, 2);
 
-        $price_per_night = $row['price'];
-        $total_bill = $days * $price_per_night;
-        $formatted_bill = number_format($total_bill, 2);
+            $insert_finance = "INSERT INTO finance (booking_id, guest_name, amount_paid, stay_duration, payment_method) 
+                               VALUES ($booking_id, '$guest_name', $total_bill, $days, '$payment_method')";
 
-        // --- QAYBTA CUSUB: KU DAR TABLE-KA FINANCE (Halkan ayaan ku darnay payment_method) ---
-        $insert_finance = "INSERT INTO finance (booking_id, guest_name, amount_paid, stay_duration, payment_method) 
-                           VALUES ($booking_id, '$guest_name', $total_bill, $days, '$payment_method')";
-        
-        if ($conn->query($insert_finance)) {
-            // 2. UPDATE DATABASE (Bookings & Rooms)
-            $actual_checkout_time = date('Y-m-d H:i:s');
-            
-            $update_booking = "UPDATE bookings SET 
-                                status = 'completed', 
-                                check_out = '$actual_checkout_time' 
-                               WHERE id = $booking_id";
-            
-            $update_room = "UPDATE rooms SET status = 'available' WHERE id = $room_id";
-
-            if ($conn->query($update_booking) && $conn->query($update_room)) {
-                echo "<script>
-                        alert('Check-out Dhammaystiran!\\n----------------------------\\nMacmiilka: $guest_name\\nNooca Lacagta: $payment_method\\nWadarta Biilka: $$formatted_bill'); 
-                        window.location.href = window.location.href;
-                      </script>";
+            if ($conn->query($insert_finance)) {
+                $conn->query("UPDATE bookings SET status='completed', check_out=NOW() WHERE id=$booking_id");
+                $conn->query("UPDATE rooms SET status='available' WHERE id=$room_id");
+                echo "<script>alert('✅ Check-out Dhammaystiran!\\n----------------------------\\nMacmiilka: $guest_name\\nLacag Bixinta: $payment_method\\nWadarta Biilka: \$$formatted_bill\\nMaalmaha: $days'); window.location='home.php?page=check_out';</script>";
+                exit();
             }
+        } else {
+            echo "<script>alert('Khalad: Booking-ka lama helin.');</script>";
         }
     }
 }
 
-// 2. SOO SAAR MACAAMIISHA HADDA DEGGEN (ACTIVE)
+// Fetch active guests
 $occupants = $conn->query("SELECT b.*, r.room_no, r.id as room_id, r.type, r.price 
                             FROM bookings b 
                             JOIN rooms r ON b.room_id = r.id 
@@ -66,78 +45,154 @@ $occupants = $conn->query("SELECT b.*, r.room_no, r.id as room_id, r.type, r.pri
                             ORDER BY b.check_in ASC");
 ?>
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Current Occupants & Check-out</title>
-</head>
-<body style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f8f9fa; padding: 20px;">
+<style>
+    .guest-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 20px;
+    }
+    .guest-card {
+        background: #fff;
+        border: 1px solid #eee;
+        border-radius: 15px;
+        padding: 25px;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.04);
+        transition: transform 0.2s;
+    }
+    .guest-card:hover { transform: translateY(-2px); }
+    .card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 18px;
+    }
+    .room-tag {
+        background: #d4af37;
+        color: white;
+        padding: 6px 14px;
+        border-radius: 8px;
+        font-weight: 700;
+        font-size: 0.9rem;
+    }
+    .price-tag {
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: #27ae60;
+    }
+    .guest-name {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: #2d3436;
+        margin: 0 0 5px;
+    }
+    .guest-type {
+        font-size: 0.85rem;
+        color: #636e72;
+        margin: 0 0 15px;
+    }
+    .checkin-box {
+        background: #f8f9fa;
+        border: 1px dashed #ddd;
+        padding: 10px 14px;
+        border-radius: 8px;
+        font-size: 0.85rem;
+        color: #2d3436;
+        margin-bottom: 18px;
+    }
+    .form-control-sm {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1.5px solid #dfe6e9;
+        border-radius: 8px;
+        font-size: 0.9rem;
+        box-sizing: border-box;
+        margin-bottom: 12px;
+        background: #fff;
+        transition: border-color 0.3s;
+    }
+    .form-control-sm:focus { border-color: #d4af37; outline: none; }
+    .btn-checkout {
+        width: 100%;
+        background: #27ae60;
+        color: white;
+        border: none;
+        padding: 12px;
+        border-radius: 8px;
+        font-weight: 700;
+        cursor: pointer;
+        font-size: 0.95rem;
+        transition: background 0.3s;
+    }
+    .btn-checkout:hover { background: #1e8449; }
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        color: #aaa;
+        background: #fff;
+        border-radius: 15px;
+        border: 1px solid #eee;
+    }
+    .empty-state h3 { font-size: 1.2rem; margin-bottom: 8px; }
+</style>
 
-    <div style="max-width: 1100px; margin: 0 auto;">
-        <h3 style="margin-bottom: 25px; color: #2c3e50; border-bottom: 2px solid #d4af37; display: inline-block; padding-bottom: 5px;">
-            Macaamiisha Hadda Deggan (Current Occupants)
-        </h3>
+<div style="margin-bottom: 25px;">
+    <h3 style="margin:0; color:#2d3436;">🛎️ Current Occupants — Check Out</h3>
+    <p style="margin:6px 0 0; color:#636e72; font-size:0.9rem;">Select payment method and process checkout for each guest.</p>
+</div>
 
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
-            
-            <?php if ($occupants->num_rows > 0): ?>
-                <?php while($guest = $occupants->fetch_assoc()): ?>
-                    <div style="background: #fff; padding: 20px; border: 1px solid #eee; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); position: relative;">
-                        
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
-                            <span style="background: #d4af37; color: #fff; padding: 5px 12px; border-radius: 6px; font-weight: bold; font-size: 14px;">
-                                Room <?php echo $guest['room_no']; ?>
-                            </span>
-                            <span style="font-size: 13px; font-weight: bold; color: #27ae60;">
-                                $<?php echo number_format($guest['price'], 2); ?> / night
-                            </span>
-                        </div>
-
-                        <div style="margin-bottom: 15px;">
-                            <h4 style="margin: 0; color: #2d3436; font-size: 18px;"><?php echo htmlspecialchars($guest['guest_name']); ?></h4>
-                            <p style="margin: 5px 0; font-size: 13px; color: #636e72;">Category: <?php echo $guest['type']; ?></p>
-                        </div>
-
-                        <div style="background: #fdfdfd; border: 1px dashed #ddd; padding: 10px; border-radius: 8px; margin-bottom: 20px;">
-                            <p style="margin: 0; font-size: 13px; color: #2d3436;">
-                                <strong>Check-in:</strong> <?php echo date('M d, Y', strtotime($guest['check_in'])); ?>
-                            </p>
-                        </div>
-
-                        <form action="" method="POST">
-                            <input type="hidden" name="booking_id" value="<?php echo $guest['id']; ?>">
-                            <input type="hidden" name="room_id" value="<?php echo $guest['room_id']; ?>">
-                            
-                            <div style="margin-bottom: 15px;">
-                                <label style="display: block; font-size: 13px; font-weight: bold; margin-bottom: 5px; color: #34495e;">Nooca Lacag Bixinta:</label>
-                                <select name="payment_method" required style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #ccc; background: #fff; cursor: pointer;">
-                                    <option value="">Dooro habka lacagta...</option>
-                                    <option value="EVC Plus">EVC Plus</option>
-                                    <option value="eDahab">eDahab</option>
-                                    <option value="Premier Wallet">Premier Wallet</option>
-                                    <option value="Master Card">Master Card</option>
-                                    <option value="Visa Card">Visa Card</option>
-                                    <option value="Cash">Cash (Lacag Cadaan ah)</option>
-                                </select>
-                            </div>
-
-                            <button type="submit" name="process_checkout" 
-                                    onclick="return confirm('Ma hubtaa inaad ka saarto macmiilkan qolka oo aad xisaabiso biilka maanta?')"
-                                    style="width: 100%; background: #27ae60; color: white; border: none; padding: 12px; border-radius: 8px; font-weight: bold; cursor: pointer; transition: 0.3s; font-size: 14px;">
-                                Fuli Check-Out & Xisaabi Biilka
-                            </button>
-                        </form>
-                    </div>
-                <?php endwhile; ?>
-            <?php else: ?>
-                <div style="grid-column: 1 / -1; background: #fff; padding: 50px; text-align: center; border-radius: 12px; border: 1px solid #eee;">
-                    <p style="color: #95a5a6; font-size: 16px;">Hadda ma jiraan macaamiil deggan qolalka hotelka.</p>
+<div class="guest-grid">
+    <?php if ($occupants->num_rows > 0): ?>
+        <?php while ($guest = $occupants->fetch_assoc()): ?>
+            <div class="guest-card">
+                <div class="card-header">
+                    <span class="room-tag">Room <?= htmlspecialchars($guest['room_no']) ?></span>
+                    <span class="price-tag">$<?= number_format($guest['price'], 2) ?>/night</span>
                 </div>
-            <?php endif; ?>
 
+                <h4 class="guest-name"><?= htmlspecialchars($guest['guest_name']) ?></h4>
+                <p class="guest-type">📋 <?= htmlspecialchars($guest['type']) ?></p>
+
+                <div class="checkin-box">
+                    📅 <strong>Check-In:</strong> <?= date('d M, Y', strtotime($guest['check_in'])) ?>
+                </div>
+
+                <form action="" method="POST" onsubmit="return validateCheckout(this)">
+                    <input type="hidden" name="booking_id" value="<?= $guest['id'] ?>">
+                    <input type="hidden" name="room_id"    value="<?= $guest['room_id'] ?>">
+
+                    <label style="display:block; font-size:0.85rem; font-weight:600; color:#2d3436; margin-bottom:6px;">💳 Nooca Lacag Bixinta:</label>
+                    <select name="payment_method" class="form-control-sm" required>
+                        <option value="">— Dooro —</option>
+                        <option value="EVC Plus">EVC Plus</option>
+                        <option value="eDahab">eDahab</option>
+                        <option value="Premier Wallet">Premier Wallet</option>
+                        <option value="Master Card">Master Card</option>
+                        <option value="Visa Card">Visa Card</option>
+                        <option value="Cash">Cash (Lacag Cadaan)</option>
+                    </select>
+
+                    <button type="submit" name="process_checkout" class="btn-checkout">
+                        🔔 Fuli Check-Out & Xisaabi Biilka
+                    </button>
+                </form>
+            </div>
+        <?php endwhile; ?>
+    <?php else: ?>
+        <div class="empty-state" style="grid-column: 1 / -1;">
+            <div style="font-size: 3rem; margin-bottom: 10px;">🏨</div>
+            <h3>Hadda ma jiraan macaamiil</h3>
+            <p>Dhamaan qolalka hotelku waa banaan yihiin.</p>
         </div>
-    </div>
+    <?php endif; ?>
+</div>
 
-</body>
-</html>
+<script>
+function validateCheckout(form) {
+    let method = form.querySelector('[name="payment_method"]').value;
+    if (!method) {
+        alert('Fadlan dooro habka lacag bixinta!');
+        return false;
+    }
+    return confirm('Ma hubtaa inaad ka saarto macmiilkan qolka oo aad xisaabiso biilka?');
+}
+</script>

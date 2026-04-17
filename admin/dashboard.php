@@ -1,78 +1,155 @@
 <?php
-
-
 require_once '../config/db.php';
 
-// 1. Xisaabi wadarta qolalka (Total Rooms)
-$rooms_query = $conn->query("SELECT COUNT(*) as total FROM rooms");
-$total_rooms = $rooms_query->fetch_assoc()['total'];
+// Stat queries
+$total_rooms   = $conn->query("SELECT COUNT(*) as total FROM rooms")->fetch_assoc()['total'];
+$total_available = $conn->query("SELECT COUNT(*) as c FROM rooms WHERE status='available'")->fetch_assoc()['c'];
+$active_guests = $conn->query("SELECT COUNT(*) as active FROM bookings WHERE status='active'")->fetch_assoc()['active'];
+$pending_req   = $conn->query("SELECT COUNT(*) as c FROM booking_requests")->fetch_assoc()['c'];
+$today_revenue = $conn->query("SELECT SUM(amount_paid) as total FROM finance WHERE DATE(payment_date) = CURDATE()")->fetch_assoc()['total'] ?? 0;
+$month_revenue = $conn->query("SELECT SUM(amount_paid) as total FROM finance WHERE MONTH(payment_date) = MONTH(NOW())")->fetch_assoc()['total'] ?? 0;
 
-// 2. Xisaabi dadka hadda deggan (Today's Active Guests)
-$guests_query = $conn->query("SELECT COUNT(*) as active FROM bookings WHERE status = 'active'");
-$active_guests = $guests_query->fetch_assoc()['active'];
-
-// 3. Xisaabi dakhliga maanta (Today's Revenue ka imaanaya table-ka finance)
-$revenue_query = $conn->query("SELECT SUM(amount_paid) as total FROM finance WHERE DATE(payment_date) = CURDATE()");
-$today_revenue = $revenue_query->fetch_assoc()['total'] ?? 0;
-
-// 4. Soo saar dhaqdhaqaaqyadii u dambeeyey (Recent Activities)
-$recent_activities = $conn->query("SELECT b.guest_name, r.room_no, b.status 
-                                    FROM bookings b 
-                                    JOIN rooms r ON b.room_id = r.id 
-                                    ORDER BY b.id DESC LIMIT 5");
+// Recent activity
+$recent = $conn->query("SELECT b.guest_name, r.room_no, b.status, b.check_in, b.check_out 
+                         FROM bookings b 
+                         JOIN rooms r ON b.room_id = r.id 
+                         ORDER BY b.id DESC LIMIT 6");
 ?>
 
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 30px; font-family: sans-serif;">
-    <div style="background: #f8f9fa; padding: 20px; border-left: 5px solid #d4af37; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">
-        <h5 style="margin: 0; color: #636e72; font-size: 0.8rem; text-transform: uppercase;">Total Rooms</h5>
-        <h3 style="margin: 10px 0 0; font-size: 1.8rem;"><?php echo $total_rooms; ?></h3>
+<style>
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 20px;
+        margin-bottom: 35px;
+    }
+    .stat-card {
+        background: white;
+        padding: 24px 20px;
+        border-radius: 15px;
+        border-left: 5px solid;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        transition: transform 0.2s;
+    }
+    .stat-card:hover { transform: translateY(-3px); }
+    .stat-card .label {
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: #636e72;
+        margin-bottom: 10px;
+    }
+    .stat-card .value {
+        font-size: 2.2rem;
+        font-weight: 800;
+        color: #2d3436;
+        line-height: 1;
+    }
+    .stat-card .sub { font-size: 0.78rem; color: #aaa; margin-top: 6px; }
+    .stat-gold     { border-color: #d4af37; }
+    .stat-blue     { border-color: #0984e3; }
+    .stat-green    { border-color: #27ae60; }
+    .stat-orange   { border-color: #e67e22; }
+    .stat-purple   { border-color: #6c5ce7; }
+    .stat-teal     { border-color: #00b894; }
+
+    .section-title {
+        font-size: 1rem; font-weight: 700; color: #2d3436;
+        margin-bottom: 18px; display: flex; align-items: center; gap: 8px;
+    }
+    .activity-table { width: 100%; border-collapse: collapse; }
+    .activity-table th {
+        background: #f8f9fa; color: #2d3436; font-weight: 600;
+        padding: 12px 15px; text-align: left; font-size: 0.85rem;
+        border-bottom: 2px solid #eee;
+    }
+    .activity-table td { padding: 13px 15px; border-bottom: 1px solid #f0f0f0; color: #636e72; font-size: 0.9rem; }
+    .status-pill {
+        padding: 4px 10px; border-radius: 20px;
+        font-size: 0.75rem; font-weight: 700; text-transform: capitalize;
+    }
+    .pill-active    { background: #e1f5fe; color: #01579b; }
+    .pill-completed { background: #e8f5e9; color: #2e7d32; }
+    .empty-msg { text-align: center; padding: 35px; color: #aaa; }
+    .pending-alert {
+        background: #fff3cd; border: 1px solid #ffc107;
+        border-radius: 10px; padding: 14px 18px;
+        display: flex; align-items: center; justify-content: space-between;
+        margin-bottom: 25px;
+    }
+    .pending-alert span { font-size: 0.9rem; color: #856404; font-weight: 500; }
+    .pending-alert a {
+        background: #ffc107; color: #1e272e;
+        padding: 7px 16px; border-radius: 8px;
+        text-decoration: none; font-weight: 700; font-size: 0.82rem;
+    }
+</style>
+
+<!-- Pending Requests Alert -->
+<?php if ($pending_req > 0): ?>
+<div class="pending-alert">
+    <span>📥 <strong><?= $pending_req ?> codsiyad cusub</strong> oo booking-ga sugaya ansixinta!</span>
+    <a href="home.php?page=booking_requests">Review Now →</a>
+</div>
+<?php endif; ?>
+
+<!-- Stats Grid -->
+<div class="stats-grid">
+    <div class="stat-card stat-gold">
+        <div class="label">Total Rooms</div>
+        <div class="value"><?= $total_rooms ?></div>
+        <div class="sub"><?= $total_available ?> available now</div>
     </div>
-    
-    <div style="background: #f8f9fa; padding: 20px; border-left: 5px solid #0984e3; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">
-        <h5 style="margin: 0; color: #636e72; font-size: 0.8rem; text-transform: uppercase;">Active Guests</h5>
-        <h3 style="margin: 10px 0 0; font-size: 1.8rem;"><?php echo $active_guests; ?></h3>
+    <div class="stat-card stat-blue">
+        <div class="label">Active Guests</div>
+        <div class="value"><?= $active_guests ?></div>
+        <div class="sub">Currently checked in</div>
     </div>
-    
-    <div style="background: #f8f9fa; padding: 20px; border-left: 5px solid #27ae60; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">
-        <h5 style="margin: 0; color: #636e72; font-size: 0.8rem; text-transform: uppercase;">Today's Revenue</h5>
-        <h3 style="margin: 10px 0 0; font-size: 1.8rem;">$<?php echo number_format($today_revenue, 2); ?></h3>
+    <div class="stat-card stat-orange">
+        <div class="label">Pending Requests</div>
+        <div class="value"><?= $pending_req ?></div>
+        <div class="sub">Awaiting approval</div>
+    </div>
+    <div class="stat-card stat-green">
+        <div class="label">Today's Revenue</div>
+        <div class="value" style="font-size:1.7rem;">$<?= number_format($today_revenue, 0) ?></div>
+        <div class="sub">Payments received today</div>
+    </div>
+    <div class="stat-card stat-teal">
+        <div class="label">Monthly Revenue</div>
+        <div class="value" style="font-size:1.7rem;">$<?= number_format($month_revenue, 0) ?></div>
+        <div class="sub">This month total</div>
     </div>
 </div>
 
-<h3 style="color: #2d3436; margin-bottom: 20px; font-family: sans-serif;">Recent Activities</h3>
-
-
-
-<table style="width: 100%; border-collapse: collapse; font-family: sans-serif; background: white; box-shadow: 0 2px 10px rgba(0,0,0,0.05);">
+<!-- Recent Activity -->
+<div class="section-title">📋 Recent Booking Activity</div>
+<table class="activity-table">
     <thead>
-        <tr style="background: #f1f2f6; text-align: left;">
-            <th style="padding: 12px; border-bottom: 2px solid #ddd;">Guest Name</th>
-            <th style="padding: 12px; border-bottom: 2px solid #ddd;">Room</th>
-            <th style="padding: 12px; border-bottom: 2px solid #ddd;">Status</th>
+        <tr>
+            <th>Guest Name</th>
+            <th>Room</th>
+            <th>Check-In</th>
+            <th>Check-Out</th>
+            <th>Status</th>
         </tr>
     </thead>
     <tbody>
-        <?php if ($recent_activities->num_rows > 0): ?>
-            <?php while($row = $recent_activities->fetch_assoc()): ?>
+        <?php if ($recent->num_rows > 0): ?>
+            <?php while ($row = $recent->fetch_assoc()): ?>
             <tr>
-                <td style="padding: 12px; border-bottom: 1px solid #eee;"><?php echo htmlspecialchars($row['guest_name']); ?></td>
-                <td style="padding: 12px; border-bottom: 1px solid #eee;">Room <?php echo $row['room_no']; ?></td>
-                <td style="padding: 12px; border-bottom: 1px solid #eee;">
-                    <?php 
-                        $status = $row['status'];
-                        $bg = ($status == 'active') ? '#e1f5fe' : '#e8f5e9';
-                        $color = ($status == 'active') ? '#01579b' : '#2e7d32';
-                    ?>
-                    <span style="background: <?php echo $bg; ?>; color: <?php echo $color; ?>; padding: 4px 8px; border-radius: 4px; font-size: 0.8rem; text-transform: capitalize;">
-                        <?php echo $status; ?>
-                    </span>
+                <td style="font-weight:600; color:#2d3436;"><?= htmlspecialchars($row['guest_name']) ?></td>
+                <td>Room <strong><?= $row['room_no'] ?></strong></td>
+                <td><?= date('d M Y', strtotime($row['check_in'])) ?></td>
+                <td><?= date('d M Y', strtotime($row['check_out'])) ?></td>
+                <td>
+                    <span class="status-pill pill-<?= $row['status'] ?>"><?= $row['status'] ?></span>
                 </td>
             </tr>
             <?php endwhile; ?>
         <?php else: ?>
-            <tr>
-                <td colspan="3" style="padding: 20px; text-align: center; color: #999;">Ma jiraan dhaqdhaqaaqyo dhowaan dhacay.</td>
-            </tr>
+            <tr><td colspan="5" class="empty-msg">Ma jiraan dhaqdhaqaaqyo dhowaan dhacay.</td></tr>
         <?php endif; ?>
     </tbody>
 </table>

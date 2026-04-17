@@ -1,0 +1,279 @@
+
+-- ============================================================
+--   GRAND HORIZON HOTEL MANAGEMENT SYSTEM
+--   Full SQL Schema: Database + Tables + Sample Data
+--   Project Stack : PHP + MySQL (via Docker)
+--   Database Name : hotel_management
+--   Author        : Grand Horizon Dev Team
+--   Date          : 2026-03-24
+-- ============================================================
+
+
+-- ============================================================
+-- STEP 1: CREATE & SELECT THE DATABASE
+-- ============================================================
+
+CREATE DATABASE IF NOT EXISTS hotel_management
+    CHARACTER SET utf8mb4
+    COLLATE utf8mb4_unicode_ci;
+
+USE hotel_management;
+
+
+-- ============================================================
+-- STEP 2: TABLE CREATION
+-- ============================================================
+
+-- ------------------------------------------------------------
+-- TABLE 1: users
+-- Purpose : Stores registered guest/customer accounts.
+--           Login uses Email + Password (hashed).
+--           OTP verification is handled via EmailJS (frontend).
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS users (
+    id         INT AUTO_INCREMENT PRIMARY KEY,
+    fullname   VARCHAR(150)        NOT NULL,
+    email      VARCHAR(191)        NOT NULL UNIQUE,
+    password   VARCHAR(255)        NOT NULL,       -- bcrypt hashed
+    created_at TIMESTAMP           DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+
+-- ------------------------------------------------------------
+-- TABLE 2: admins
+-- Purpose : Stores hotel staff / admin accounts.
+--           is_super = 1  => Super Admin (full access)
+--           is_super = 0  => Regular Admin (limited access)
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS admins (
+    id         INT AUTO_INCREMENT PRIMARY KEY,
+    username   VARCHAR(100)        NOT NULL UNIQUE,
+    password   VARCHAR(255)        NOT NULL,       -- bcrypt hashed
+    is_super   TINYINT(1)          DEFAULT 0,
+    created_at TIMESTAMP           DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+
+-- ------------------------------------------------------------
+-- TABLE 3: rooms
+-- Purpose : Stores all hotel rooms with their details.
+--           room_image is stored as BLOB (binary data).
+--           status    : 'available' | 'booked' | 'occupied'
+--           type      : 'Single Room' | 'Deluxe Suite' | 'Presidential Suite'
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS rooms (
+    id          INT AUTO_INCREMENT PRIMARY KEY,
+    room_no     VARCHAR(20)         NOT NULL UNIQUE,
+    type        ENUM(
+                    'Single Room',
+                    'Deluxe Suite',
+                    'Presidential Suite'
+                )                   NOT NULL DEFAULT 'Single Room',
+    price       DECIMAL(10,2)       NOT NULL,
+    status      ENUM(
+                    'available',
+                    'booked',
+                    'occupied'
+                )                   NOT NULL DEFAULT 'available',
+    room_image  LONGBLOB            NULL,          -- stored as binary (BLOB)
+    created_at  TIMESTAMP           DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+
+-- ------------------------------------------------------------
+-- TABLE 4: booking_requests
+-- Purpose : Stores booking requests sent by guests (users).
+--           Admin reviews this list and can Approve or Reject.
+--           On approval -> moves to 'bookings' table.
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS booking_requests (
+    id          INT AUTO_INCREMENT PRIMARY KEY,
+    room_id     INT                 NOT NULL,
+    guest_name  VARCHAR(150)        NOT NULL,
+    phone       VARCHAR(30)         NOT NULL,
+    check_in    DATE                NOT NULL,
+    check_out   DATE                NOT NULL,
+    created_at  TIMESTAMP           DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+
+-- ------------------------------------------------------------
+-- TABLE 5: bookings
+-- Purpose : Stores confirmed / active bookings.
+--           Created either by admin manually (make_book.php)
+--           or by approving a booking request.
+--           status : 'active' | 'completed'
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS bookings (
+    id          INT AUTO_INCREMENT PRIMARY KEY,
+    room_id     INT                 NOT NULL,
+    guest_name  VARCHAR(150)        NOT NULL,
+    check_in    DATE                NOT NULL,
+    check_out   DATE                NOT NULL,
+    status      ENUM('active','completed')
+                                    NOT NULL DEFAULT 'active',
+    created_at  TIMESTAMP           DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+
+-- ------------------------------------------------------------
+-- TABLE 6: finance
+-- Purpose : Stores all payment/checkout records.
+--           Populated when admin processes a checkout.
+--           payment_method : EVC Plus | eDahab | Premier Wallet |
+--                            Master Card | Visa Card | Cash
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS finance (
+    id              INT AUTO_INCREMENT PRIMARY KEY,
+    booking_id      INT             NOT NULL,
+    guest_name      VARCHAR(150)    NOT NULL,
+    amount_paid     DECIMAL(10,2)   NOT NULL,
+    stay_duration   INT             NOT NULL,       -- number of nights
+    payment_method  VARCHAR(50)     NOT NULL,
+    payment_date    TIMESTAMP       DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+
+-- ============================================================
+-- STEP 3: INSERT SAMPLE DATA
+-- ============================================================
+
+-- ------------------------------------------------------------
+-- ADMINS  (passwords are bcrypt hashes of "admin123")
+-- ------------------------------------------------------------
+INSERT INTO admins (username, password, is_super) VALUES
+('superadmin',  '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2lCRsxOBVe6', 1),
+('frontdesk',   '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2lCRsxOBVe6', 0),
+('manager',     '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2lCRsxOBVe6', 0);
+
+
+-- ------------------------------------------------------------
+-- USERS  (guests)  (passwords are bcrypt hashes of "user123")
+-- ------------------------------------------------------------
+INSERT INTO users (fullname, email, password) VALUES
+('Ahmed Hassan',    'ahmed@email.com',   '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2lCRsxOBVe6'),
+('Fatima Ali',      'fatima@email.com',  '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2lCRsxOBVe6'),
+('Mohamed Abdi',    'mohamed@email.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2lCRsxOBVe6'),
+('Hodan Warsame',   'hodan@email.com',   '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2lCRsxOBVe6'),
+('Abdi Farah',      'abdi@email.com',    '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2lCRsxOBVe6');
+
+
+-- ------------------------------------------------------------
+-- ROOMS
+-- ------------------------------------------------------------
+INSERT INTO rooms (room_no, type, price, status) VALUES
+('101', 'Single Room',         80.00,  'available'),
+('102', 'Single Room',         80.00,  'available'),
+('201', 'Deluxe Suite',        150.00, 'available'),
+('202', 'Deluxe Suite',        150.00, 'booked'),
+('301', 'Presidential Suite',  350.00, 'available'),
+('302', 'Presidential Suite',  350.00, 'occupied'),
+('103', 'Single Room',         80.00,  'available'),
+('203', 'Deluxe Suite',        150.00, 'available');
+
+
+-- ------------------------------------------------------------
+-- BOOKING REQUESTS  (pending - awaiting admin approval)
+-- ------------------------------------------------------------
+INSERT INTO booking_requests (room_id, guest_name, phone, check_in, check_out) VALUES
+(1, 'Ahmed Hassan',   '+252615001001', '2026-03-25', '2026-03-28'),
+(3, 'Hodan Warsame',  '+252615002002', '2026-03-26', '2026-03-30'),
+(7, 'Abdi Farah',     '+252615003003', '2026-03-27', '2026-04-01');
+
+
+-- ------------------------------------------------------------
+-- BOOKINGS  (confirmed / active stays)
+-- ------------------------------------------------------------
+INSERT INTO bookings (room_id, guest_name, check_in, check_out, status) VALUES
+(4, 'Fatima Ali',    '2026-03-20', '2026-03-27', 'active'),   -- room 202 booked
+(6, 'Mohamed Abdi', '2026-03-18', '2026-03-24', 'active'),    -- room 302 occupied
+(2, 'Yusuf Osman',  '2026-03-10', '2026-03-14', 'completed'), -- historical record
+(5, 'Maryam Said',  '2026-03-12', '2026-03-16', 'completed'); -- historical record
+
+
+-- ------------------------------------------------------------
+-- FINANCE  (checkout payment records)
+-- ------------------------------------------------------------
+INSERT INTO finance (booking_id, guest_name, amount_paid, stay_duration, payment_method) VALUES
+(3, 'Yusuf Osman',  320.00,  4, 'EVC Plus'),
+(4, 'Maryam Said',  1400.00, 4, 'Cash'),
+(3, 'Fatima Ali',   450.00,  3, 'Visa Card'),
+(4, 'Mohamed Abdi', 2100.00, 6, 'eDahab');
+
+
+-- ============================================================
+-- STEP 4: USEFUL QUERIES USED IN THE APPLICATION
+-- ============================================================
+
+-- 1. Dashboard: Count total rooms
+SELECT COUNT(*) AS total_rooms FROM rooms;
+
+-- 2. Dashboard: Count active/occupied guests
+SELECT COUNT(*) AS active_guests FROM bookings WHERE status = 'active';
+
+-- 3. Dashboard: Today's revenue
+SELECT SUM(amount_paid) AS today_revenue
+FROM finance
+WHERE DATE(payment_date) = CURDATE();
+
+-- 4. Dashboard: Recent 5 booking activities
+SELECT b.guest_name, r.room_no, b.status
+FROM bookings b
+JOIN rooms r ON b.room_id = r.id
+ORDER BY b.id DESC
+LIMIT 5;
+
+-- 5. Booking page: Get all available rooms
+SELECT * FROM rooms WHERE status = 'available';
+
+-- 6. Admin: Get all booking requests with room info
+SELECT br.*, r.room_no, r.price
+FROM booking_requests br
+JOIN rooms r ON br.room_id = r.id
+ORDER BY br.created_at DESC;
+
+-- 7. Admin Checkout: Get currently active guests
+SELECT b.*, r.room_no, r.id AS room_id, r.type, r.price
+FROM bookings b
+JOIN rooms r ON b.room_id = r.id
+WHERE b.status = 'active'
+ORDER BY b.check_in ASC;
+
+-- 8. Finance: Revenue for a specific period (example: this month)
+SELECT SUM(amount_paid) AS total_revenue, COUNT(id) AS total_bookings
+FROM finance
+WHERE payment_date >= DATE_SUB(NOW(), INTERVAL 1 MONTH);
+
+-- 9. Check if room is already occupied before booking
+SELECT id FROM bookings
+WHERE room_id = ? AND status = 'active';
+
+-- 10. Approve request: Insert into bookings + update room status
+INSERT INTO bookings (room_id, guest_name, check_in, check_out, status)
+VALUES (?, ?, ?, ?, 'active');
+
+UPDATE rooms SET status = 'occupied' WHERE id = ?;
+
+DELETE FROM booking_requests WHERE id = ?;
+
+-- 11. Checkout: Record payment + free room
+INSERT INTO finance (booking_id, guest_name, amount_paid, stay_duration, payment_method)
+VALUES (?, ?, ?, ?, ?);
+
+UPDATE bookings SET status = 'completed', check_out = NOW() WHERE id = ?;
+UPDATE rooms SET status = 'available' WHERE id = ?;
+
+-- 12. Verify admin login (using prepared statement)
+SELECT id, username, password, is_super
+FROM admins
+WHERE username = ?;
+
+-- ============================================================
+-- END OF SCHEMA
+-- ============================================================

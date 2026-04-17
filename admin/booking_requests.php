@@ -1,129 +1,130 @@
 <?php
-// 1. Marka hore ku dar xiriirka database-ka
 require_once '../config/db.php';
 
-// --- 2. LOGIC-GA APPROVE ---
+// --- APPROVE BOOKING REQUEST ---
 if (isset($_GET['approve_id'])) {
     $req_id = intval($_GET['approve_id']);
-    
-    // Soo saar xogta codsiga
-    $req_query = $conn->query("SELECT * FROM booking_requests WHERE id = $req_id");
-    
-    if ($req_query && $req_query->num_rows > 0) {
-        $data = $req_query->fetch_assoc();
-        
+    $req    = $conn->query("SELECT * FROM booking_requests WHERE id = $req_id");
+
+    if ($req && $req->num_rows > 0) {
+        $data       = $req->fetch_assoc();
         $room_id    = $data['room_id'];
         $guest_name = $conn->real_escape_string($data['guest_name']);
         $check_in   = $data['check_in'];
         $check_out  = $data['check_out'];
 
-        // A. Ku dar Bookings
-        $insert_sql = "INSERT INTO bookings (room_id, guest_name, check_in, check_out, status) 
-                       VALUES ($room_id, '$guest_name', '$check_in', '$check_out', 'active')";
-        
-        if ($conn->query($insert_sql)) {
-            // B. Xir qolka
-            $conn->query("UPDATE rooms SET status = 'occupied' WHERE id = $room_id");
-            
-            // C. Tirtir codsigii hore
-            $conn->query("DELETE FROM booking_requests WHERE id = $req_id");
+        $insert = "INSERT INTO bookings (room_id, guest_name, check_in, check_out, status) 
+                   VALUES ($room_id, '$guest_name', '$check_in', '$check_out', 'active')";
 
-            // D. Refresh bogga adigoo isticmaalaya header si isbadalku u muuqdo
-          
+        if ($conn->query($insert)) {
+            $conn->query("UPDATE rooms SET status='occupied' WHERE id=$room_id");
+            $conn->query("DELETE FROM booking_requests WHERE id=$req_id");
+            echo "<script>alert('Booking-ka waa la ansixiyey!'); window.location='home.php?page=booking_requests';</script>";
             exit();
         }
     }
 }
 
-// --- 3. LOGIC-GA DELETE ---
+// --- REJECT / DELETE BOOKING REQUEST ---
 if (isset($_GET['delete_id'])) {
     $req_id = intval($_GET['delete_id']);
-    if ($conn->query("DELETE FROM booking_requests WHERE id = $req_id")) {
-        header("Location: booking_requests.php?msg=deleted");
-        exit();
-    }
+    $conn->query("DELETE FROM booking_requests WHERE id=$req_id");
+    echo "<script>window.location='home.php?page=booking_requests';</script>";
+    exit();
 }
 
-// 4. SOO SAAR XOGTA CUSUB (Tani waa inay danbeysaa si xogtii la tirtiray aysan u soo muuqan)
-$requests = $conn->query("SELECT br.*, r.room_no, r.price 
+// Fetch all requests
+$requests = $conn->query("SELECT br.*, r.room_no, r.type, r.price 
                            FROM booking_requests br 
                            JOIN rooms r ON br.room_id = r.id 
                            ORDER BY br.created_at DESC");
 ?>
 
-<!DOCTYPE html>
-<html lang="so">
-<head>
-    <meta charset="UTF-8">
-    <title>Booking Requests Management</title>
-</head>
-<body style="font-family: 'Segoe UI', Tahoma, sans-serif; background: #f4f7f6; padding: 30px;">
+<style>
+    .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+    .page-header h3 { margin: 0; color: #2d3436; }
+    .req-table { width: 100%; border-collapse: collapse; background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+    .req-table th { background: #2d3436; color: white; padding: 14px 15px; text-align: left; font-weight: 600; }
+    .req-table td { padding: 15px; border-bottom: 1px solid #f0f0f0; vertical-align: middle; }
+    .room-badge { background: #e1f5fe; color: #01579b; padding: 5px 12px; border-radius: 20px; font-size: 0.82rem; font-weight: 700; display: inline-block; }
+    .date-block strong { display: block; font-size: 0.85rem; color: #2d3436; }
+    .date-block small { color: #636e72; font-size: 0.8rem; }
+    .action-btn { padding: 7px 14px; border-radius: 8px; text-decoration: none; font-size: 0.82rem; font-weight: 700; display: inline-block; transition: opacity 0.2s; }
+    .action-btn:hover { opacity: 0.85; }
+    .btn-approve { background: #27ae60; color: white; }
+    .btn-reject  { background: #eb4d4b; color: white; }
+    .pending-badge { background: #fff3cd; color: #856404; padding: 4px 10px; border-radius: 20px; font-size: 0.78rem; font-weight: 600; }
+    .empty-state { text-align: center; padding: 60px; color: #aaa; }
+    .empty-state div { font-size: 3rem; margin-bottom: 10px; }
+    .price-tag { color: #27ae60; font-weight: 700; font-size: 0.9rem; }
+</style>
 
-<div style="max-width: 1000px; margin: 0 auto; background: white; padding: 25px; border-radius: 12px; box-shadow: 0 5px 15px rgba(0,0,0,0.05);">
-    
-    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #d4af37; padding-bottom: 10px; margin-bottom: 20px;">
-        <h2 style="color: #2d3436; margin: 0;">📩 Codsiyada Boos-qabsashada</h2>
-        <?php if(isset($_GET['msg'])): ?>
-            <span style="background: #d1edda; color: #155724; padding: 5px 15px; border-radius: 20px; font-size: 0.8rem;">
-                Action guul ayuu ku dhammaaday!
-            </span>
-        <?php endif; ?>
-    </div>
-
-    
-
-    <table style="width: 100%; border-collapse: collapse;">
-        <thead>
-            <tr style="background: #f8f9fa; text-align: left;">
-                <th style="padding: 15px; border-bottom: 2px solid #eee;">Macmiilka</th>
-                <th style="padding: 15px; border-bottom: 2px solid #eee;">Qolka</th>
-                <th style="padding: 15px; border-bottom: 2px solid #eee;">Check In/Out</th>
-                <th style="padding: 15px; border-bottom: 2px solid #eee; text-align: center;">Go'aan</th>
-            </tr>
-        </thead>
-        <tbody>
-            <?php if ($requests && $requests->num_rows > 0): ?>
-                <?php while($row = $requests->fetch_assoc()): ?>
-                <tr style="border-bottom: 1px solid #eee;">
-                    <td style="padding: 15px;">
-                        <strong style="display: block; color: #2d3436;"><?= htmlspecialchars($row['guest_name']) ?></strong>
-                        <small style="color: #636e72;">📞 <?= $row['phone'] ?></small>
-                    </td>
-                    <td style="padding: 15px;">
-                        <span style="background: #e1f5fe; color: #01579b; padding: 4px 8px; border-radius: 4px; font-size: 0.85rem; font-weight: bold;">
-                            Room <?= $row['room_no'] ?>
-                        </span>
-                    </td>
-                    <td style="padding: 15px; font-size: 0.85rem; color: #2d3436;">
-                        <strong>In:</strong> <?= date('d M, Y', strtotime($row['check_in'])) ?><br>
-                        <strong>Out:</strong> <?= date('d M, Y', strtotime($row['check_out'])) ?>
-                    </td>
-                    <td style="padding: 15px; text-align: center;">
-                        <a href="booking_requests.php?approve_id=<?= $row['id'] ?>" 
-                           onclick="return confirm('Ma hubtaa inaad aqbasho codsigan?')"
-                           style="background: #27ae60; color: white; padding: 8px 12px; text-decoration: none; border-radius: 6px; font-size: 0.8rem; font-weight: bold; margin-right: 5px; display: inline-block;">
-                           Approve ✅
-                        </a>
-                        
-                        <a href="booking_requests.php?delete_id=<?= $row['id'] ?>" 
-                           onclick="return confirm('Ma hubtaa inaad tirtirto codsigan?')"
-                           style="background: #eb4d4b; color: white; padding: 8px 12px; text-decoration: none; border-radius: 6px; font-size: 0.8rem; font-weight: bold; display: inline-block;">
-                           Delete 🗑️
-                        </a>
-                    </td>
-                </tr>
-                <?php endwhile; ?>
-            <?php else: ?>
-                <tr>
-                    <td colspan="4" style="padding: 50px; text-align: center; color: #95a5a6;">
-                        <img src="https://cdn-icons-png.flaticon.com/512/4076/4076432.png" width="50" style="opacity: 0.3; margin-bottom: 10px;"><br>
-                        Hadda ma jiraan codsiyo cusub oo sugaya.
-                    </td>
-                </tr>
-            <?php endif; ?>
-        </tbody>
-    </table>
+<div class="page-header">
+    <h3>📥 Booking Requests</h3>
+    <span class="pending-badge">
+        ⏳ <?= $requests ? $requests->num_rows : 0 ?> Pending
+    </span>
 </div>
 
-</body>
-</html>
+<table class="req-table">
+    <thead>
+        <tr>
+            <th>Guest Info</th>
+            <th>Room</th>
+            <th>Stay Period</th>
+            <th>Price</th>
+            <th>Requested At</th>
+            <th style="text-align:center;">Action</th>
+        </tr>
+    </thead>
+    <tbody>
+        <?php if ($requests && $requests->num_rows > 0): ?>
+            <?php while ($row = $requests->fetch_assoc()):
+                $nights = (new DateTime($row['check_in']))->diff(new DateTime($row['check_out']))->days;
+                $total  = $nights * $row['price'];
+            ?>
+            <tr>
+                <td>
+                    <strong style="display:block; color:#2d3436; margin-bottom:3px;"><?= htmlspecialchars($row['guest_name']) ?></strong>
+                    <small style="color:#636e72;">📞 <?= htmlspecialchars($row['phone']) ?></small>
+                </td>
+                <td>
+                    <span class="room-badge">Room <?= htmlspecialchars($row['room_no']) ?></span>
+                    <small style="display:block; color:#636e72; margin-top:4px;"><?= htmlspecialchars($row['type']) ?></small>
+                </td>
+                <td>
+                    <div class="date-block">
+                        <strong>📅 In: <?= date('d M Y', strtotime($row['check_in'])) ?></strong>
+                        <strong>📅 Out: <?= date('d M Y', strtotime($row['check_out'])) ?></strong>
+                        <small><?= $nights ?> night<?= $nights != 1 ? 's' : '' ?></small>
+                    </div>
+                </td>
+                <td>
+                    <span class="price-tag">$<?= number_format($row['price'], 2) ?>/night</span><br>
+                    <small style="color:#636e72;">Total: $<?= number_format($total, 2) ?></small>
+                </td>
+                <td style="color:#636e72; font-size:0.85rem;"><?= date('d M Y', strtotime($row['created_at'])) ?></td>
+                <td style="text-align:center;">
+               <a href="home.php?page=booking_requests&approve_id=<?= $row['id'] ?>"
+   onclick="return confirm('Ma hubtaa inaad ansixiso codsigan?')"
+   class="action-btn btn-approve">✅ Approve</a>
+
+<a href="home.php?page=booking_requests&delete_id=<?= $row['id'] ?>"
+   onclick="return confirm('Ma hubtaa inaad diido codsigan?')"
+   class="action-btn btn-reject">❌ Reject</a>
+                </td>
+            </tr>
+            <?php endwhile; ?>
+        <?php else: ?>
+            <tr>
+                <td colspan="6">
+                    <div class="empty-state">
+                        <div>📭</div>
+                        <strong>Ma jiraan codsiyada cusub</strong>
+                        <p style="margin:5px 0 0; font-size:0.9rem;">Dhamaan codsiyada booking-ga waa la ansixiyey ama la tirtiray.</p>
+                    </div>
+                </td>
+            </tr>
+        <?php endif; ?>
+    </tbody>
+</table>
