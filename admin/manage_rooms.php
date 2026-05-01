@@ -4,12 +4,13 @@ require_once '../config/db.php';
 // --- 1. UPDATE ROOM LOGIC ---
 if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['update_room_btn'])) {
     $id = intval($_POST['room_id']);
+    $hotel_id = (int)$_SESSION['hotel_id'];
     $room_no = $conn->real_escape_string($_POST['room_no']);
     $type = $conn->real_escape_string($_POST['type']);
     $price = $conn->real_escape_string($_POST['price']);
     $status = $conn->real_escape_string($_POST['status']);
 
-    $update_sql = "UPDATE rooms SET room_no='$room_no', type='$type', price='$price', status='$status' WHERE id=$id";
+    $update_sql = "UPDATE rooms SET room_no='$room_no', type='$type', price='$price', status='$status' WHERE id=$id AND hotel_id=$hotel_id";
     if ($conn->query($update_sql)) {
         echo "<script>alert('Qolka waa la cusboonaysiiyey!'); window.location='home.php?page=manage_rooms';</script>";
         exit();
@@ -19,14 +20,16 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['update_room_btn'])) {
 // --- 2. DELETE ROOM LOGIC ---
 if (isset($_GET['delete_id'])) {
     $id = intval($_GET['delete_id']);
-    if ($conn->query("DELETE FROM rooms WHERE id=$id")) {
+    $hotel_id = (int)$_SESSION['hotel_id'];
+    if ($conn->query("DELETE FROM rooms WHERE id=$id AND hotel_id=$hotel_id")) {
         echo "<script>window.location='home.php?page=manage_rooms';</script>";
         exit();
     }
 }
 
 // --- 3. READ DATA ---
-$res = $conn->query("SELECT * FROM rooms ORDER BY id DESC");
+$hotel_id = (int)$_SESSION['hotel_id'];
+$res = $conn->query("SELECT * FROM rooms WHERE hotel_id=$hotel_id ORDER BY id DESC");
 ?>
 
 <style>

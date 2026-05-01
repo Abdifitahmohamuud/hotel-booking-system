@@ -13,8 +13,9 @@ if (isset($_GET['approve_id'])) {
         $check_in   = $data['check_in'];
         $check_out  = $data['check_out'];
 
-        $insert = "INSERT INTO bookings (room_id, guest_name, check_in, check_out, status) 
-                   VALUES ($room_id, '$guest_name', '$check_in', '$check_out', 'active')";
+        $hotel_id = (int)$_SESSION['hotel_id'];
+        $insert = "INSERT INTO bookings (room_id, hotel_id, guest_name, check_in, check_out, status) 
+                   VALUES ($room_id, $hotel_id, '$guest_name', '$check_in', '$check_out', 'active')";
 
         if ($conn->query($insert)) {
             $conn->query("UPDATE rooms SET status='occupied' WHERE id=$room_id");
@@ -28,15 +29,18 @@ if (isset($_GET['approve_id'])) {
 // --- REJECT / DELETE BOOKING REQUEST ---
 if (isset($_GET['delete_id'])) {
     $req_id = intval($_GET['delete_id']);
-    $conn->query("DELETE FROM booking_requests WHERE id=$req_id");
+    $hotel_id = (int)$_SESSION['hotel_id'];
+    $conn->query("DELETE FROM booking_requests WHERE id=$req_id AND hotel_id=$hotel_id");
     echo "<script>window.location='home.php?page=booking_requests';</script>";
     exit();
 }
 
 // Fetch all requests
+$hotel_id = (int)$_SESSION['hotel_id'];
 $requests = $conn->query("SELECT br.*, r.room_no, r.type, r.price 
                            FROM booking_requests br 
                            JOIN rooms r ON br.room_id = r.id 
+                           WHERE br.hotel_id = $hotel_id
                            ORDER BY br.created_at DESC");
 ?>
 

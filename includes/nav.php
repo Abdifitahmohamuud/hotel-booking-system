@@ -15,7 +15,7 @@
             <a href="home.php" style="color: white; text-decoration: none; font-size: 1rem;">Home</a>
             <a href="about.php" style="color: white; text-decoration: none; font-size: 1rem;">About</a>
             <a href="contact.php" style="color: white; text-decoration: none; font-size: 1rem;">Contact</a>
-            <a href="user_book.php" style="color: white; text-decoration: none; font-size: 1rem;">Book Room</a>
+            <a href="home.php#hotels" style="color: white; text-decoration: none; font-size: 1rem;">Book Room</a>
             
             <span style="border-left: 1px solid #636e72; height: 20px; margin: 0 10px;"></span>
             
@@ -26,6 +26,7 @@
 
             <div id="userProfile" style="display: none; align-items: center; gap: 15px;">
                 <span id="userDisplay" style="color: #fab1a0; font-size: 0.9rem; font-weight: bold;"></span>
+                <a href="my_bookings.php" style="color: white; text-decoration: none; font-size: 1rem;">My Bookings</a>
                 <a href="javascript:void(0)" onclick="logoutUser()" style="background-color: #d63031; color: white; padding: 8px 16px; border-radius: 5px; text-decoration: none; font-size: 1rem; font-weight: bold;">Logout</a>
             </div>
 

@@ -1,7 +1,7 @@
 <?php
 session_start();
 
-// 1. Hubi haddii Admin-ku uu Login yahay (Authentication Check)
+// 1. Hubi haddii Admin-ku uu Login yahay
 if (!isset($_SESSION['admin_id'])) {
     header("Location: login.php");
     exit();
@@ -10,6 +10,18 @@ if (!isset($_SESSION['admin_id'])) {
 // 2. Soo qaado xogta session-ka
 $admin_user = $_SESSION['admin_user'];
 $is_super = $_SESSION['is_super']; 
+$hotel_id = $_SESSION['hotel_id'] ?? null;
+
+// Haddii uu yahay Super Admin, u dir qaybtiisa
+if ($is_super == 1) {
+    header("Location: super/home.php");
+    exit();
+}
+
+// Hubi inuu leeyahay hotel_id
+if (empty($hotel_id)) {
+    die("Access Denied: You are not assigned to any hotel.");
+}
 
 // 3. Maamul bogga la rabo in la muujiyo
 $page = isset($_GET['page']) ? $_GET['page'] : 'dashboard';
@@ -216,14 +228,9 @@ $page = isset($_GET['page']) ? $_GET['page'] : 'dashboard';
             <a href="home.php?page=make_book" class="<?= $page == 'make_book' ? 'active' : '' ?>">
                 <span>📅</span> Make Book
             </a>
-            <a href="home.php?page=create_admin" class="<?= $page == 'create_admin' ? 'active' : '' ?>">
-                <span>👤</span> Create Admin
-            </a>
+
             <a href="home.php?page=check_out" class="<?= $page == 'check_out' ? 'active' : '' ?>">
                 <span>🧾</span> Check Out
-            </a>
-            <a href="home.php?page=create_user" class="<?= $page == 'create_user' ? 'active' : '' ?>">
-                <span>👥</span> Create User
             </a>
             <a href="home.php?page=manage_rooms" class="<?= $page == 'manage_rooms' ? 'active' : '' ?>">
                 <span>⚙️</span> Manage Rooms

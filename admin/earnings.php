@@ -5,9 +5,10 @@ require_once '../config/db.php';
  * Function lagu soo saaro wadarta lacagta iyo tirada dadka muddo cayiman
  */
 function fetchFinanceData($conn, $condition = "1") {
-    $sql = "SELECT SUM(amount_paid) as total_revenue, COUNT(id) as total_bookings 
+    $hotel_id = (int)$_SESSION['hotel_id'];
+    $sql = "SELECT SUM(hotel_earnings) as total_revenue, COUNT(id) as total_bookings 
             FROM finance 
-            WHERE $condition";
+            WHERE hotel_id = $hotel_id AND payment_status = 'paid' AND ($condition)";
     $result = $conn->query($sql);
     return $result->fetch_assoc();
 }
@@ -29,6 +30,18 @@ $six_months = fetchFinanceData($conn, "payment_date >= DATE_SUB(NOW(), INTERVAL 
 
 // 6. Xogta Sanadka (Full Year 2026)
 $year_2026 = fetchFinanceData($conn, "YEAR(payment_date) = 2026");
+
+// 7. Recent Transactions (Log)
+$hotel_id = (int)$_SESSION['hotel_id'];
+$transactions = $conn->query("
+    SELECT f.*, b.guest_name, r.room_no 
+    FROM finance f 
+    JOIN bookings b ON f.booking_id = b.id 
+    JOIN rooms r ON b.room_id = r.id 
+    WHERE f.hotel_id = $hotel_id 
+    ORDER BY f.payment_date DESC 
+    LIMIT 20
+");
 ?>
 
 <div style="font-family: sans-serif; background: #fdfdfd; padding: 10px;">
@@ -58,27 +71,30 @@ $year_2026 = fetchFinanceData($conn, "YEAR(payment_date) = 2026");
 
     </div>
 
-    <div style="background: white; padding: 25px; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.05);">
-        <h4 style="margin-top: 0; color: #d4af37;">Revenue Breakdown</h4>
-        <table style="width: 100%; border-collapse: collapse; margin-top: 15px;">
+    <div style="background: white; padding: 25px; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); margin-top: 30px;">
+        <h4 style="margin-top: 0; color: #2d3436;">Recent Transaction History</h4>
+        <table style="width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 0.9rem;">
             <thead style="background: #f8f9fa;">
                 <tr>
-                    <th style="padding: 15px; text-align: left; border-bottom: 2px solid #eee;">Time Period</th>
-                    <th style="padding: 15px; text-align: left; border-bottom: 2px solid #eee;">Check-outs</th>
-                    <th style="padding: 15px; text-align: left; border-bottom: 2px solid #eee;">Total Earned</th>
+                    <th style="padding: 12px; text-align: left; border-bottom: 2px solid #eee;">Date</th>
+                    <th style="padding: 12px; text-align: left; border-bottom: 2px solid #eee;">Guest</th>
+                    <th style="padding: 12px; text-align: left; border-bottom: 2px solid #eee;">Room</th>
+                    <th style="padding: 12px; text-align: left; border-bottom: 2px solid #eee;">Total Paid</th>
+                    <th style="padding: 12px; text-align: left; border-bottom: 2px solid #eee; color: #d63031;">System Fee</th>
+                    <th style="padding: 12px; text-align: left; border-bottom: 2px solid #eee; color: #27ae60;">Your Earnings</th>
                 </tr>
             </thead>
             <tbody>
+                <?php while($t = $transactions->fetch_assoc()): ?>
                 <tr style="border-bottom: 1px solid #eee;">
-                    <td style="padding: 15px;">Last 6 Months</td>
-                    <td style="padding: 15px;"><?= $six_months['total_bookings'] ?> Guests</td>
-                    <td style="padding: 15px; font-weight: bold;">$<?= number_format($six_months['total_revenue'] ?? 0, 2) ?></td>
+                    <td style="padding: 12px;"><?= date('M d, H:i', strtotime($t['payment_date'])) ?></td>
+                    <td style="padding: 12px; font-weight: 500;"><?= htmlspecialchars($t['guest_name']) ?></td>
+                    <td style="padding: 12px;"><?= htmlspecialchars($t['room_no']) ?></td>
+                    <td style="padding: 12px;">$<?= number_format($t['amount_paid'], 2) ?></td>
+                    <td style="padding: 12px; color: #d63031;">-$<?= number_format($t['system_fee'], 2) ?></td>
+                    <td style="padding: 12px; font-weight: bold; color: #27ae60;">$<?= number_format($t['hotel_earnings'], 2) ?></td>
                 </tr>
-                <tr style="border-bottom: 1px solid #eee;">
-                    <td style="padding: 15px;">Full Year (2026)</td>
-                    <td style="padding: 15px;"><?= $year_2026['total_bookings'] ?> Guests</td>
-                    <td style="padding: 15px; font-weight: bold;">$<?= number_format($year_2026['total_revenue'] ?? 0, 2) ?></td>
-                </tr>
+                <?php endwhile; ?>
             </tbody>
         </table>
     </div>

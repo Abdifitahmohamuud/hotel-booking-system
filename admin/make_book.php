@@ -14,8 +14,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['create_booking_btn']))
     if (empty($guest_name) || empty($room_id)) {
         $message = "Fadlan buuxi meelaha bannaan!"; $msg_type = "error";
     } else {
-        $sql = "INSERT INTO bookings (guest_name, room_id, check_in, check_out, status) 
-                VALUES ('$guest_name', '$room_id', '$checkin', '$checkout', 'active')";
+        $hotel_id = (int)$_SESSION['hotel_id'];
+        $sql = "INSERT INTO bookings (guest_name, room_id, hotel_id, check_in, check_out, status) 
+                VALUES ('$guest_name', '$room_id', $hotel_id, '$checkin', '$checkout', 'active')";
         
         if ($conn->query($sql)) {
             $conn->query("UPDATE rooms SET status = 'booked' WHERE id = $room_id");
@@ -33,7 +34,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['update_booking_btn']))
     $checkin    = $_POST['checkin'];
     $checkout   = $_POST['checkout'];
 
-    $sql = "UPDATE bookings SET guest_name='$guest_name', check_in='$checkin', check_out='$checkout' WHERE id=$id";
+    $hotel_id = (int)$_SESSION['hotel_id'];
+    $sql = "UPDATE bookings SET guest_name='$guest_name', check_in='$checkin', check_out='$checkout' WHERE id=$id AND hotel_id=$hotel_id";
     if ($conn->query($sql)) {
         echo "<script>alert('Booking-ka waa la cusboonaysiiyey!'); window.location='home.php?page=make_book';</script>";
         exit();
@@ -45,21 +47,23 @@ if (isset($_GET['delete_id'])) {
     $id = intval($_GET['delete_id']);
     
     // Ka hor intaan la tirtirin, qolka ka dhig mid bannaan (Available)
-    $res = $conn->query("SELECT room_id FROM bookings WHERE id = $id");
+    $hotel_id = (int)$_SESSION['hotel_id'];
+    $res = $conn->query("SELECT room_id FROM bookings WHERE id = $id AND hotel_id=$hotel_id");
     if($res->num_rows > 0){
         $b_data = $res->fetch_assoc();
         $r_id = $b_data['room_id'];
-        $conn->query("UPDATE rooms SET status = 'available' WHERE id = $r_id");
+        $conn->query("UPDATE rooms SET status = 'available' WHERE id = $r_id AND hotel_id=$hotel_id");
     }
 
-    $conn->query("DELETE FROM bookings WHERE id=$id");
+    $conn->query("DELETE FROM bookings WHERE id=$id AND hotel_id=$hotel_id");
     echo "<script>window.location='home.php?page=make_book';</script>";
     exit();
 }
 
 // --- 4. READ DATA ---
-$available_rooms = $conn->query("SELECT * FROM rooms WHERE status = 'available'");
-$bookings = $conn->query("SELECT b.*, r.room_no FROM bookings b JOIN rooms r ON b.room_id = r.id ORDER BY b.id DESC");
+$hotel_id = (int)$_SESSION['hotel_id'];
+$available_rooms = $conn->query("SELECT * FROM rooms WHERE status = 'available' AND hotel_id=$hotel_id");
+$bookings = $conn->query("SELECT b.*, r.room_no FROM bookings b JOIN rooms r ON b.room_id = r.id WHERE b.hotel_id=$hotel_id ORDER BY b.id DESC");
 ?>
 
 <style>

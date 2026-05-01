@@ -1,4 +1,8 @@
-<?php $name="welcome"; ?>
+<?php 
+require_once 'config/db.php';
+$name="welcome"; 
+$hotels = $conn->query("SELECT * FROM hotels ORDER BY id DESC LIMIT 6");
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -169,35 +173,26 @@ footer{
     </div>
 </section>
 
-<!-- ROOMS -->
-<section class="section">
-    <h2 style="text-align:center;">Our Featured Rooms</h2>
+<!-- HOTELS LIST -->
+<section class="section" id="hotels">
+    <h2 style="text-align:center;">Our Partner Hotels</h2>
+    <p style="text-align:center; color:#666; margin-bottom:30px;">Discover luxury stays across different cities.</p>
     <div class="rooms">
-
-        <div class="room">
-            <img src="https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=800&q=80">
-            <div>
-                <h3>Deluxe Room</h3>
-                <p>Spacious room with city view and premium comfort.</p>
+        <?php if ($hotels && $hotels->num_rows > 0): ?>
+            <?php while($h = $hotels->fetch_assoc()): ?>
+            <div class="room">
+                <img src="https://images.unsplash.com/photo-1551882547-ff40c63fe5fa?auto=format&fit=crop&w=800&q=80">
+                <div>
+                    <h3><?= htmlspecialchars($h['name']) ?></h3>
+                    <p style="color:#c9a227; font-weight:bold; font-size:0.9rem; margin:5px 0;">📍 <?= htmlspecialchars($h['city']) ?></p>
+                    <p style="font-size:0.85rem; color:#666; margin-bottom:15px;"><?= htmlspecialchars(substr($h['address'], 0, 60)) ?>...</p>
+                    <a href="user_book.php?hotel_id=<?= $h['id'] ?>" class="btn" style="padding:10px 20px; font-size:0.8rem;">VIEW ROOMS</a>
+                </div>
             </div>
-        </div>
-
-        <div class="room">
-            <img src="https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80">
-            <div>
-                <h3>Executive Suite</h3>
-                <p>Luxury suite designed for business and VIP guests.</p>
-            </div>
-        </div>
-
-        <div class="room">
-            <img src="https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=800&q=80">
-            <div>
-                <h3>Family Room</h3>
-                <p>Comfortable space perfect for families and groups.</p>
-            </div>
-        </div>
-
+            <?php endwhile; ?>
+        <?php else: ?>
+            <p>No hotels available at the moment.</p>
+        <?php endif; ?>
     </div>
 </section>
 

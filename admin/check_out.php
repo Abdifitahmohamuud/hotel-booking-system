@@ -11,7 +11,12 @@ if (isset($_POST['process_checkout'])) {
     if (empty($payment_method)) {
         echo "<script>alert('Fadlan dooro habka lacag bixinta!');</script>";
     } else {
-        $query  = "SELECT b.guest_name, b.check_in, r.price FROM bookings b JOIN rooms r ON b.room_id = r.id WHERE b.id = $booking_id";
+        $hotel_id = (int)$_SESSION['hotel_id'];
+        $query  = "SELECT b.guest_name, b.check_in, r.price, h.commission_rate 
+                   FROM bookings b 
+                   JOIN rooms r ON b.room_id = r.id 
+                   JOIN hotels h ON b.hotel_id = h.id 
+                   WHERE b.id = $booking_id AND b.hotel_id = $hotel_id";
         $result = $conn->query($query);
 
         if ($row = $result->fetch_assoc()) {
@@ -21,9 +26,14 @@ if (isset($_POST['process_checkout'])) {
             $days          = max(1, $check_in_date->diff($today)->days);
             $total_bill    = $days * $row['price'];
             $formatted_bill = number_format($total_bill, 2);
+            
+            // Calculate commission
+            $commission_rate = (float)$row['commission_rate'];
+            $system_fee = $total_bill * ($commission_rate / 100);
+            $hotel_earnings = $total_bill - $system_fee;
 
-            $insert_finance = "INSERT INTO finance (booking_id, guest_name, amount_paid, stay_duration, payment_method) 
-                               VALUES ($booking_id, '$guest_name', $total_bill, $days, '$payment_method')";
+            $insert_finance = "INSERT INTO finance (booking_id, hotel_id, guest_name, amount_paid, system_fee, hotel_earnings, stay_duration, payment_method, payment_status) 
+                               VALUES ($booking_id, $hotel_id, '$guest_name', $total_bill, $system_fee, $hotel_earnings, $days, '$payment_method', 'paid')";
 
             if ($conn->query($insert_finance)) {
                 $conn->query("UPDATE bookings SET status='completed', check_out=NOW() WHERE id=$booking_id");
@@ -38,10 +48,11 @@ if (isset($_POST['process_checkout'])) {
 }
 
 // Fetch active guests
+$hotel_id = (int)$_SESSION['hotel_id'];
 $occupants = $conn->query("SELECT b.*, r.room_no, r.id as room_id, r.type, r.price 
                             FROM bookings b 
                             JOIN rooms r ON b.room_id = r.id 
-                            WHERE b.status = 'active'
+                            WHERE b.status = 'active' AND b.hotel_id = $hotel_id
                             ORDER BY b.check_in ASC");
 ?>
 

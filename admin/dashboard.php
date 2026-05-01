@@ -2,17 +2,20 @@
 require_once '../config/db.php';
 
 // Stat queries
-$total_rooms   = $conn->query("SELECT COUNT(*) as total FROM rooms")->fetch_assoc()['total'];
-$total_available = $conn->query("SELECT COUNT(*) as c FROM rooms WHERE status='available'")->fetch_assoc()['c'];
-$active_guests = $conn->query("SELECT COUNT(*) as active FROM bookings WHERE status='active'")->fetch_assoc()['active'];
-$pending_req   = $conn->query("SELECT COUNT(*) as c FROM booking_requests")->fetch_assoc()['c'];
-$today_revenue = $conn->query("SELECT SUM(amount_paid) as total FROM finance WHERE DATE(payment_date) = CURDATE()")->fetch_assoc()['total'] ?? 0;
-$month_revenue = $conn->query("SELECT SUM(amount_paid) as total FROM finance WHERE MONTH(payment_date) = MONTH(NOW())")->fetch_assoc()['total'] ?? 0;
+$hotel_id = (int)$_SESSION['hotel_id'];
+
+$total_rooms   = $conn->query("SELECT COUNT(*) as total FROM rooms WHERE hotel_id = $hotel_id")->fetch_assoc()['total'];
+$total_available = $conn->query("SELECT COUNT(*) as c FROM rooms WHERE status='available' AND hotel_id = $hotel_id")->fetch_assoc()['c'];
+$active_guests = $conn->query("SELECT COUNT(*) as active FROM bookings WHERE status='active' AND hotel_id = $hotel_id")->fetch_assoc()['active'];
+$pending_req   = $conn->query("SELECT COUNT(*) as c FROM booking_requests WHERE hotel_id = $hotel_id")->fetch_assoc()['c'];
+$today_revenue = $conn->query("SELECT SUM(hotel_earnings) as total FROM finance WHERE DATE(payment_date) = CURDATE() AND hotel_id = $hotel_id AND payment_status='paid'")->fetch_assoc()['total'] ?? 0;
+$month_revenue = $conn->query("SELECT SUM(hotel_earnings) as total FROM finance WHERE MONTH(payment_date) = MONTH(NOW()) AND hotel_id = $hotel_id AND payment_status='paid'")->fetch_assoc()['total'] ?? 0;
 
 // Recent activity
 $recent = $conn->query("SELECT b.guest_name, r.room_no, b.status, b.check_in, b.check_out 
                          FROM bookings b 
                          JOIN rooms r ON b.room_id = r.id 
+                         WHERE b.hotel_id = $hotel_id
                          ORDER BY b.id DESC LIMIT 6");
 ?>
 

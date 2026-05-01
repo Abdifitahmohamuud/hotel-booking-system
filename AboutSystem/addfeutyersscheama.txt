@@ -1,0 +1,33 @@
+-- ============================================================
+-- FIX: SPLIT ADMINS INTO `admins` (System) AND `hotel_admins` (Hotels)
+-- Target Database: hotel_management
+-- ============================================================
+
+-- 1. Create the new `hotel_admins` table
+CREATE TABLE IF NOT EXISTS hotel_admins (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(100) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,
+    hotel_id INT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_hadmin_hotel FOREIGN KEY (hotel_id) REFERENCES hotels(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 2. Migrate any existing Hotel Admins from `admins` to `hotel_admins` (Optional)
+INSERT INTO hotel_admins (username, password, hotel_id, created_at)
+SELECT username, password, hotel_id, created_at
+FROM admins 
+WHERE is_super = 0 AND hotel_id IS NOT NULL;
+
+-- 3. Delete Hotel Admins from `admins` table
+DELETE FROM admins WHERE is_super = 0;
+
+-- 4. Remove the `hotel_id` column from `admins` table since it's no longer needed
+ALTER TABLE admins DROP FOREIGN KEY fk_admin_hotel;
+ALTER TABLE admins DROP COLUMN hotel_id;
+
+-- 5. Fix `rooms` table uniqueness (Allow same room numbers in different hotels)
+-- First, find the name of the unique constraint on room_no if it's named. 
+-- In most cases it's just 'room_no'. We drop it and add a multi-column unique key.
+ALTER TABLE rooms DROP INDEX room_no; 
+ALTER TABLE rooms ADD UNIQUE KEY unique_hotel_room (hotel_id, room_no);

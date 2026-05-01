@@ -4,25 +4,38 @@ session_start();
 
 // 1. Diiwaangelinta Booking-ka (PHP Logic)
 if (isset($_POST['send_request'])) {
-    // Amniga dambe: Hubi haddii uu session jiro ama haddii xogta la soo diray ay sax tahay
     $room_id = intval($_POST['room_id']);
+    $h_id = intval($_POST['hotel_id']);
     $name = $conn->real_escape_string($_POST['guest_name']);
     $phone = $conn->real_escape_string($_POST['phone']);
     $in = $_POST['check_in'];
     $out = $_POST['check_out'];
 
-    $sql = "INSERT INTO booking_requests (room_id, guest_name, phone, check_in, check_out) 
-            VALUES ($room_id, '$name', '$phone', '$in', '$out')";
+    $sql = "INSERT INTO booking_requests (room_id, hotel_id, guest_name, phone, check_in, check_out) 
+            VALUES ($room_id, $h_id, '$name', '$phone', '$in', '$out')";
     
     if ($conn->query($sql)) {
-        echo "<script>alert('Codsigaaga waa la diray!'); window.location='user_book.php';</script>";
+        echo "<script>alert('Codsigaaga waa la diray!'); window.location='user_book.php?hotel_id=$h_id';</script>";
     } else {
         echo "Khalad: " . $conn->error;
     }
 }
 
-// Soo saar qolalka banaan (Available)
-$rooms = $conn->query("SELECT * FROM rooms WHERE status = 'available'");
+// Soo saar qolalka banaan (Available) - WITH FILTERS
+$hotel_id = isset($_GET['hotel_id']) ? (int)$_GET['hotel_id'] : 0;
+if ($hotel_id == 0) {
+    echo "<script>alert('Fadlan marka hore dooro Hotel-ka!'); window.location='home.php';</script>";
+    exit();
+}
+
+$type_filter = isset($_GET['type']) ? $conn->real_escape_string($_GET['type']) : '';
+$max_price = isset($_GET['max_price']) ? (int)$_GET['max_price'] : 0;
+
+$where = "status = 'available' AND hotel_id = $hotel_id";
+if ($type_filter) $where .= " AND type = '$type_filter'";
+if ($max_price > 0) $where .= " AND price <= $max_price";
+
+$rooms = $conn->query("SELECT * FROM rooms WHERE $where");
 
 /* FUNCTION: Description based on type */
 function getRoomDesc($type){
@@ -123,6 +136,19 @@ function getRoomDesc($type){
 
 <div class="container">
 
+    <!-- FILTER FORM -->
+    <form method="GET" action="user_book.php" style="background:white; padding:20px; border-radius:10px; margin:-110px auto 40px; max-width:800px; position:relative; z-index:10; display:flex; gap:15px; box-shadow:0 10px 25px rgba(0,0,0,0.1);">
+        <input type="hidden" name="hotel_id" value="<?= $hotel_id ?>">
+        <select name="type" style="flex:1; padding:12px; border:1px solid #ddd; border-radius:5px;">
+            <option value="">All Room Types</option>
+            <option value="Single Room" <?= $type_filter=='Single Room'?'selected':'' ?>>Single Room</option>
+            <option value="Deluxe Suite" <?= $type_filter=='Deluxe Suite'?'selected':'' ?>>Deluxe Suite</option>
+            <option value="Presidential Suite" <?= $type_filter=='Presidential Suite'?'selected':'' ?>>Presidential Suite</option>
+        </select>
+        <input type="number" name="max_price" value="<?= $max_price > 0 ? $max_price : '' ?>" placeholder="Max Price ($)" style="flex:1; padding:12px; border:1px solid #ddd; border-radius:5px;">
+        <button type="submit" style="background:#c9a227; color:white; border:none; padding:12px 25px; border-radius:5px; cursor:pointer; font-weight:bold;">FILTER ROOMS</button>
+    </form>
+
     <div class="rooms-grid">
     <?php 
     $rooms->data_seek(0);
@@ -150,6 +176,7 @@ function getRoomDesc($type){
         <h3 style="font-family:'Playfair Display',serif; text-align: center; color: #2d3436;">Request Booking</h3>
         
         <form id="bookForm" method="POST" onsubmit="return checkAuth()">
+            <input type="hidden" name="hotel_id" value="<?= $hotel_id ?>">
             <label style="font-size: 0.85rem; color: #636e72;">Select Room</label>
             <select name="room_id" required>
                 <option value="">-- Choose a Room --</option>

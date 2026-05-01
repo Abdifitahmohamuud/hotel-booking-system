@@ -7,23 +7,38 @@ $error = "";
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $username = trim($_POST['username']);
     $password = $_POST['password'];
+    $role = $_POST['role'];
 
     // --- Backend Validation ---
-    if (empty($username) || empty($password)) {
-        $error = "Fadlan geli username iyo password!";
+    if (empty($username) || empty($password) || $role === "") {
+        $error = "Fadlan geli username, password iyo doorkaaga!";
     } else {
-        $stmt = $conn->prepare("SELECT id, username, password, is_super FROM admins WHERE username = ?");
+        if ($role == 1) {
+            // System Admin
+            $stmt = $conn->prepare("SELECT id, username, password, is_super FROM admins WHERE username = ?");
+        } else {
+            // Hotel Admin
+            $stmt = $conn->prepare("SELECT id, username, password, hotel_id FROM hotel_admins WHERE username = ?");
+        }
+        
         $stmt->bind_param("s", $username);
         $stmt->execute();
         $result = $stmt->get_result();
 
         if ($result->num_rows > 0) {
             $admin = $result->fetch_assoc();
+            
             if (password_verify($password, $admin['password'])) {
                 $_SESSION['admin_id']   = $admin['id'];
                 $_SESSION['admin_user'] = $admin['username'];
-                $_SESSION['is_super']   = $admin['is_super'];
-                header("Location: home.php");
+                $_SESSION['is_super']   = ($role == 1) ? 1 : 0;
+                $_SESSION['hotel_id']   = ($role == 0) ? $admin['hotel_id'] : null;
+                
+                if ($role == 1) {
+                    header("Location: super/home.php");
+                } else {
+                    header("Location: home.php");
+                }
                 exit();
             } else {
                 $error = "Password-ku waa khaldan yahay!";
@@ -141,6 +156,14 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
         <form action="login.php" method="POST" id="adminLoginForm" onsubmit="return validateLogin()">
             <div class="form-group">
+                <label>Doorkaaga (Your Role)</label>
+                <select name="role" id="adm_role" class="form-control <?= $error ? 'err' : '' ?>" style="appearance: auto; background-color: #333; color: white;">
+                    <option value="">-- Dooro Doorkaaga --</option>
+                    <option value="1">System Admin (Super Admin)</option>
+                    <option value="0">Hotel Admin</option>
+                </select>
+            </div>
+            <div class="form-group">
                 <label>Admin Username</label>
                 <input type="text" name="username" id="adm_username" class="form-control <?= $error ? 'err' : '' ?>"
                        placeholder="Enter your username"
@@ -161,16 +184,18 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
     <script>
     function validateLogin() {
+        let role = document.getElementById('adm_role').value;
         let user = document.getElementById('adm_username').value.trim();
         let pass = document.getElementById('adm_password').value;
         let valid = true;
 
         document.querySelectorAll('.form-control').forEach(el => el.classList.remove('err'));
 
+        if (!role) { document.getElementById('adm_role').classList.add('err'); valid = false; }
         if (!user) { document.getElementById('adm_username').classList.add('err'); valid = false; }
         if (!pass)  { document.getElementById('adm_password').classList.add('err'); valid = false; }
 
-        if (!valid) alert('Fadlan geli username iyo password!');
+        if (!valid) alert('Fadlan buuxi dhammaan xogaha (Role, Username iyo Password)!');
         return valid;
     }
     </script>

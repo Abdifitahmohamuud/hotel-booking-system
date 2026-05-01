@@ -27,13 +27,14 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             $msg_type = "error";
         } else {
             // Check duplicate room number
-            $check = $conn->query("SELECT id FROM rooms WHERE room_no='$room_no'");
+            $hotel_id = (int)$_SESSION['hotel_id'];
+            $check = $conn->query("SELECT id FROM rooms WHERE room_no='$room_no' AND hotel_id=$hotel_id");
             if ($check->num_rows > 0) {
                 $message  = "Qol leh nambarkan ($room_no) horeba waa jira!";
                 $msg_type = "error";
             } else {
                 $image_data = $conn->real_escape_string(file_get_contents($_FILES["room_image"]["tmp_name"]));
-                $sql = "INSERT INTO rooms (room_no, type, price, room_image) VALUES ('$room_no', '$type', $price, '$image_data')";
+                $sql = "INSERT INTO rooms (room_no, type, price, room_image, hotel_id) VALUES ('$room_no', '$type', $price, '$image_data', $hotel_id)";
                 if ($conn->query($sql) === TRUE) {
                     $message  = "Qolka iyo sawirka si guul leh ayaa loogu kaydiyey!";
                     $msg_type = "success";
